@@ -1,0 +1,131 @@
+<c:ChromeWindow x:Class="PressPlay.Views.Dialogs.NewProjectDialog"
+                xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:p="clr-namespace:PressPlay.Themes"
+                xmlns:c="clr-namespace:PressPlay.Controls"
+                xmlns:i="clr-namespace:PressPlay.Icons"
+                xmlns:m="clr-namespace:PressPlay.Models"
+                xmlns:g="clr-namespace:PressPlay.Common"
+                Title="PressPlay" Width="940" Height="620" IsDialog="True" ResizeMode="NoResize" WindowStartupLocation="CenterOwner">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="330" />
+            <ColumnDefinition />
+        </Grid.ColumnDefinitions>
+
+        <!-- Going on with something -->
+        <p:Plate Kind="Panel" Margin="-1,-1,0,-1">
+            <Grid Margin="22,16,16,18">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <StackPanel Orientation="Horizontal">
+                    <c:LogoMark Size="54" />
+                    <StackPanel VerticalAlignment="Center" Margin="13,0,0,0">
+                        <ContentControl x:Name="NameHost" Focusable="False" />
+                        <TextBlock Style="{StaticResource Small}" Text="Video editor for journalism" />
+                    </StackPanel>
+                </StackPanel>
+                <TextBlock Grid.Row="1" Style="{StaticResource Subtitle}" Text="Recent projects" Margin="2,20,0,7" />
+                <p:Plate Kind="Well" Grid.Row="2" CornerRadius="4" />
+                <ListBox x:Name="RecentList" Grid.Row="2" Margin="4,4,3,5" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Recent projects">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type g:RecentProject}">
+                            <StackPanel Margin="2,3">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Style="{StaticResource Small}" Text="{Binding LastOpened, StringFormat='d MMM'}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                </DockPanel>
+                                <TextBlock Style="{StaticResource Small}" Text="{Binding FilePath}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding FilePath}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock x:Name="NoRecent" Grid.Row="2" Style="{StaticResource Small}" Margin="12,10" Text="Nothing yet" />
+                <Button x:Name="OpenButton" Grid.Row="3" Content="Open a project…" p:Look.Icon="Open" HorizontalAlignment="Left" Margin="0,12,0,0" />
+            </Grid>
+        </p:Plate>
+
+        <!-- Something new -->
+        <Grid Grid.Column="1" Margin="28,18,28,20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock Style="{StaticResource PanelTitle}" Text="New project" />
+
+            <ListBox x:Name="TemplateList" Grid.Row="1" Margin="-5,12,-5,0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" AutomationProperties.Name="Kind of piece">
+                <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate></ListBox.ItemsPanel>
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                        <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <p:Plate x:Name="Card" Kind="Card" Margin="4" Padding="13,9,11,11" CornerRadius="4">
+                                        <ContentPresenter />
+                                    </p:Plate>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Card" Property="IsHot" Value="True" /></Trigger>
+                                        <Trigger Property="IsSelected" Value="True"><Setter TargetName="Card" Property="IsOn" Value="True" /></Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate DataType="{x:Type m:StoryTemplate}">
+                        <DockPanel>
+                            <i:Icon Kind="{Binding Icon}" Size="24" Foreground="{x:Static p:Palette.AccentLight}" Margin="0,0,12,0" VerticalAlignment="Center" />
+                            <StackPanel>
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding Description}" Style="{StaticResource Small}" Foreground="{x:Static p:Palette.TextSoft}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <Grid Grid.Row="2" Margin="0,16,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="112" />
+                    <ColumnDefinition />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="38" />
+                    <RowDefinition Height="38" />
+                    <RowDefinition Height="38" />
+                    <RowDefinition Height="38" />
+                    <RowDefinition />
+                </Grid.RowDefinitions>
+                <TextBlock Style="{StaticResource Label}" Text="Name" VerticalAlignment="Center" />
+                <TextBox x:Name="NameBox" Grid.Column="1" VerticalAlignment="Center" p:Look.Hint="Untitled" AutomationProperties.Name="Name" />
+                <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Reporter" VerticalAlignment="Center" />
+                <TextBox x:Name="ReporterBox" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" p:Look.Hint="Your name" AutomationProperties.Name="Reporter" />
+                <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Picture" VerticalAlignment="Center" />
+                <Grid Grid.Row="2" Grid.Column="1" VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="112" /></Grid.ColumnDefinitions>
+                    <ComboBox x:Name="SizeBox" DisplayMemberPath="Label" AutomationProperties.Name="Picture size" />
+                    <ComboBox x:Name="FpsBox" Grid.Column="1" Margin="8,0,0,0" AutomationProperties.Name="Frame rate" ToolTip="Match your camera" />
+                </Grid>
+                <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="Length" VerticalAlignment="Center" />
+                <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <c:NumberBox x:Name="LengthBox" Width="96" AutomationProperties.Name="Length to aim for" />
+                    <TextBlock x:Name="LengthHint" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="10,0,0,0" Text="" />
+                </StackPanel>
+            </Grid>
+
+            <DockPanel Grid.Row="3" LastChildFill="False">
+                <Button x:Name="CreateButton" DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Create" MinWidth="112" IsDefault="True" />
+                <Button x:Name="CancelButton" DockPanel.Dock="Right" Content="Not now" Margin="0,0,8,0" />
+            </DockPanel>
+        </Grid>
+    </Grid>
+</c:ChromeWindow>

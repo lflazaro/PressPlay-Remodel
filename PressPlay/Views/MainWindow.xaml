@@ -1,0 +1,73 @@
+<c:ChromeWindow x:Class="PressPlay.Views.MainWindow"
+                xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:p="clr-namespace:PressPlay.Themes"
+                xmlns:c="clr-namespace:PressPlay.Controls"
+                xmlns:i="clr-namespace:PressPlay.Icons"
+                Title="PressPlay" MinWidth="1040" MinHeight="640" Icon="pack://application:,,,/PressPlay;component/PressPlay.ico" AllowDrop="True" Background="{x:Static p:Palette.Desk}">
+    <c:ChromeWindow.TitleBar>
+        <Grid>
+            <Menu x:Name="MainMenu" HorizontalAlignment="Left" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True" />
+            <StackPanel x:Name="TitleWords" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                <TextBlock x:Name="ProjectName" FontWeight="SemiBold" FontSize="13" MaxWidth="360" TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="SaveState" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="9,1,0,0" />
+            </StackPanel>
+            <Button x:Name="ExportButton" Style="{StaticResource Primary}" Content="Export" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0" Height="28" Padding="14,0" WindowChrome.IsHitTestVisibleInChrome="True" Focusable="False" />
+        </Grid>
+    </c:ChromeWindow.TitleBar>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition MinHeight="250" />
+            <RowDefinition x:Name="TimelineRow" Height="350" MinHeight="150" />
+            <RowDefinition Height="26" />
+        </Grid.RowDefinitions>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="76" />
+                <ColumnDefinition x:Name="LeftColumn" Width="340" MinWidth="0" />
+                <ColumnDefinition MinWidth="380" />
+                <ColumnDefinition x:Name="RightColumn" Width="316" MinWidth="0" />
+            </Grid.ColumnDefinitions>
+
+            <p:Plate Kind="Panel" CornerRadius="4" Margin="3,3,2,3">
+                <ScrollViewer VerticalScrollBarVisibility="Hidden" Focusable="False">
+                    <StackPanel x:Name="Rail" Margin="0,3" />
+                </ScrollViewer>
+            </p:Plate>
+
+            <p:Plate Grid.Column="1" Kind="Panel" CornerRadius="4" Margin="2,3,0,3">
+                <Border x:Name="LeftHost" ClipToBounds="True" Margin="1" />
+            </p:Plate>
+            <p:Plate Grid.Column="2" Kind="Panel" CornerRadius="4" Margin="5,3">
+                <ContentControl x:Name="ViewerHost" Margin="1" Focusable="False" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+            </p:Plate>
+            <p:Plate Grid.Column="3" Kind="Panel" CornerRadius="4" Margin="0,3,3,3">
+                <Border x:Name="RightHost" ClipToBounds="True" Margin="1" />
+            </p:Plate>
+
+            <GridSplitter x:Name="LeftSplitter" Grid.Column="2" HorizontalAlignment="Left" Width="5" ResizeBehavior="PreviousAndCurrent" Focusable="False" />
+            <GridSplitter x:Name="RightSplitter" Grid.Column="2" HorizontalAlignment="Right" Width="5" ResizeBehavior="CurrentAndNext" Focusable="False" />
+
+            <StackPanel x:Name="Notices" Grid.Column="2" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="16,0,16,88" MaxWidth="560" />
+        </Grid>
+
+        <p:Plate Grid.Row="1" Kind="Panel" CornerRadius="4" Margin="3,2,3,3">
+            <ContentControl x:Name="TimelineHost" Margin="1" Focusable="False" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+        </p:Plate>
+        <GridSplitter x:Name="TimelineSplitter" Grid.Row="1" VerticalAlignment="Top" HorizontalAlignment="Stretch" Height="5" Margin="0,-3,0,0" ResizeBehavior="PreviousAndCurrent" Focusable="False" />
+
+        <p:Plate Grid.Row="2" Kind="Status">
+            <DockPanel Margin="12,0,6,0">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="BusyText" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="0,0,14,0" />
+                    <ContentControl x:Name="JobHost" Focusable="False" VerticalAlignment="Center" />
+                    <p:Groove IsVertical="True" Margin="0,3,4,4" />
+                    <Button x:Name="FormatButton" Style="{StaticResource Quiet}" Height="21" MinHeight="21" Padding="8,0" FontSize="11.5" Focusable="False" ToolTip="Project format" />
+                </StackPanel>
+                <TextBlock x:Name="HelpText" Style="{StaticResource Small}" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+        </p:Plate>
+    </Grid>
+</c:ChromeWindow>

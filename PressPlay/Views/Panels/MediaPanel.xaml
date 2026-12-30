@@ -1,0 +1,198 @@
+<UserControl x:Class="PressPlay.Views.Panels.MediaPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:p="clr-namespace:PressPlay.Themes"
+             xmlns:c="clr-namespace:PressPlay.Controls"
+             xmlns:i="clr-namespace:PressPlay.Icons"
+             xmlns:m="clr-namespace:PressPlay.Models"
+             AllowDrop="True">
+    <UserControl.Resources>
+        <!-- Small signs over the picture of a clip -->
+        <Style x:Key="Sign" TargetType="Border">
+            <Setter Property="Background" Value="{x:Static p:Palette.Shade}" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="Padding" Value="3" />
+            <Setter Property="Margin" Value="0,0,3,0" />
+            <Setter Property="Visibility" Value="Collapsed" />
+        </Style>
+        <Style x:Key="RightsSign" TargetType="Border" BasedOn="{StaticResource Sign}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Rights}" Value="Pending"><Setter Property="Visibility" Value="Visible" /><Setter Property="Background" Value="{x:Static p:Palette.Warn}" /><Setter Property="ToolTip" Value="Permission pending" /></DataTrigger>
+                <DataTrigger Binding="{Binding Rights}" Value="Embargoed"><Setter Property="Visibility" Value="Visible" /><Setter Property="Background" Value="{x:Static p:Palette.Warn}" /><Setter Property="ToolTip" Value="Embargoed" /></DataTrigger>
+                <DataTrigger Binding="{Binding Rights}" Value="Restricted"><Setter Property="Visibility" Value="Visible" /><Setter Property="Background" Value="{x:Static p:Palette.Tally}" /><Setter Property="ToolTip" Value="Can't be used" /></DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="SensitiveSign" TargetType="Border" BasedOn="{StaticResource Sign}">
+            <Setter Property="ToolTip" Value="Identity protected" />
+            <Setter Property="Background" Value="{x:Static p:Palette.Accent}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsSensitive}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="OfflineCover" TargetType="Border">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Setter Property="Background" Value="#C22A1512" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Status}" Value="Offline"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                <DataTrigger Binding="{Binding Status}" Value="Failed"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="KindIcon" TargetType="i:Icon">
+            <Setter Property="Kind" Value="Film" />
+            <Setter Property="Size" Value="24" />
+            <Setter Property="Foreground" Value="{x:Static p:Palette.TextFaint}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding ItemType}" Value="Audio"><Setter Property="Kind" Value="Audio" /><Setter Property="Foreground" Value="{x:Static p:Palette.Ambience}" /></DataTrigger>
+                <DataTrigger Binding="{Binding ItemType}" Value="Image"><Setter Property="Kind" Value="Image" /></DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="Tile" TargetType="ListBoxItem">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding DisplayName}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <p:Plate x:Name="Frame" Kind="Button" CornerRadius="4" Padding="4,4,4,3" Margin="2">
+                            <ContentPresenter />
+                        </p:Plate>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="IsHot" Value="True" /></Trigger>
+                            <Trigger Property="IsSelected" Value="True"><Setter TargetName="Frame" Property="Kind" Value="Accent" /></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <DataTemplate x:Key="TileTemplate" DataType="{x:Type m:ProjectClip}">
+            <StackPanel Width="139">
+                <Border Height="78" Background="Black" BorderBrush="{x:Static p:Palette.LineStrong}" BorderThickness="1" ClipToBounds="True">
+                    <Grid>
+                        <i:Icon Style="{StaticResource KindIcon}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Image Source="{Binding Thumbnail}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                        <Border Style="{StaticResource OfflineCover}">
+                            <StackPanel VerticalAlignment="Center">
+                                <i:Icon Kind="Warning" Size="20" Foreground="{x:Static p:Palette.Bad}" HorizontalAlignment="Center" />
+                                <TextBlock Text="{Binding StatusText}" Foreground="{x:Static p:Palette.Text}" FontSize="11" TextAlignment="Center" TextWrapping="Wrap" MaxHeight="32" Margin="6,3" />
+                            </StackPanel>
+                        </Border>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Top" Margin="4">
+                            <Border Style="{StaticResource RightsSign}"><i:Icon Kind="Rights" Size="11" Foreground="White" /></Border>
+                            <Border Style="{StaticResource SensitiveSign}"><i:Icon Kind="Pixelate" Size="11" Foreground="White" /></Border>
+                        </StackPanel>
+                        <Border Background="{x:Static p:Palette.Shade}" CornerRadius="3" Padding="4,1" Margin="4" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+                            <Border.Style>
+                                <Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding DurationLabel}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style>
+                            </Border.Style>
+                            <TextBlock Text="{Binding DurationLabel}" Style="{StaticResource Figures}" FontSize="11" Foreground="White" />
+                        </Border>
+                        <Border Background="{x:Static p:Palette.Accent}" CornerRadius="3" Padding="4,1" Margin="4" HorizontalAlignment="Left" VerticalAlignment="Bottom" ToolTip="Uses in the story">
+                            <Border.Style>
+                                <Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding UseCount}" Value="0"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style>
+                            </Border.Style>
+                            <TextBlock Text="{Binding UseCount, StringFormat={}{0}×}" FontSize="10.5" Foreground="White" FontWeight="SemiBold" />
+                        </Border>
+                    </Grid>
+                </Border>
+                <TextBlock Text="{Binding DisplayName}" ToolTip="{Binding FilePath}" TextTrimming="CharacterEllipsis" Margin="2,4,2,0" />
+                <TextBlock Style="{StaticResource Small}" Foreground="{x:Static p:Palette.TextSoft}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="2,0,2,0">
+                    <TextBlock.Text>
+                        <Binding Path="TechnicalSummary" />
+                    </TextBlock.Text>
+                </TextBlock>
+            </StackPanel>
+        </DataTemplate>
+
+        <DataTemplate x:Key="RowTemplate" DataType="{x:Type m:ProjectClip}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="64" />
+                    <ColumnDefinition />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border CornerRadius="3" Height="36" Background="Black" ClipToBounds="True">
+                    <Grid>
+                        <i:Icon Style="{StaticResource KindIcon}" Size="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Image Source="{Binding Thumbnail}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                        <Border Style="{StaticResource OfflineCover}"><i:Icon Kind="Warning" Size="16" Foreground="{x:Static p:Palette.Bad}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+                    </Grid>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="9,0,6,0">
+                    <TextBlock Text="{Binding DisplayName}" ToolTip="{Binding FilePath}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Style="{StaticResource Small}" TextTrimming="CharacterEllipsis">
+                        <Run Text="{Binding Speaker, Mode=OneWay}" Foreground="{x:Static p:Palette.AccentLight}" /><Run Text="{Binding TechnicalSummary, Mode=OneWay}" />
+                    </TextBlock>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Style="{StaticResource RightsSign}"><i:Icon Kind="Rights" Size="11" Foreground="White" /></Border>
+                    <Border Style="{StaticResource SensitiveSign}"><i:Icon Kind="Pixelate" Size="11" Foreground="White" /></Border>
+                    <TextBlock Text="{Binding DurationLabel}" Style="{StaticResource Figures}" Foreground="{x:Static p:Palette.TextSoft}" Margin="4,0,2,0" />
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+
+        <ItemsPanelTemplate x:Key="TilePanel"><WrapPanel /></ItemsPanelTemplate>
+        <ItemsPanelTemplate x:Key="RowPanel"><VirtualizingStackPanel /></ItemsPanelTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <p:Plate Kind="Header" CornerRadius="3,3,0,0" Height="36" Padding="12,0,6,0">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="CameraButton" Style="{StaticResource Tool}" />
+                    <Button x:Name="FolderButton" Style="{StaticResource Tool}" />
+                    <Button x:Name="ImportButton" Content="Import" Margin="3,0,0,0" />
+                </StackPanel>
+                <TextBlock Text="Media" Style="{StaticResource PanelTitle}" VerticalAlignment="Center" />
+            </DockPanel>
+        </p:Plate>
+
+        <Grid Grid.Row="1" Margin="9,8,8,6">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition />
+                <ColumnDefinition Width="96" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="SearchBox" p:Look.Hint="Search" p:Look.Icon="Search" AutomationProperties.Name="Search media" />
+            <ComboBox x:Name="FilterBox" Grid.Column="1" Margin="6,0,0,0" AutomationProperties.Name="Show" SelectedIndex="0">
+                <ComboBoxItem Content="All" />
+                <ComboBoxItem Content="Video" />
+                <ComboBoxItem Content="Sound" />
+                <ComboBoxItem Content="Pictures" />
+                <ComboBoxItem Content="Not used" />
+                <ComboBoxItem Content="Rights" />
+                <ComboBoxItem Content="Missing" />
+            </ComboBox>
+            <ToggleButton x:Name="ListToggle" Grid.Column="2" Style="{StaticResource ToolToggle}" p:Look.Icon="BulletList" Margin="4,0,0,0" ToolTip="List view" AutomationProperties.Name="List view" />
+        </Grid>
+
+        <ListBox x:Name="ClipList" Grid.Row="2" SelectionMode="Extended" Margin="7,0,1,2" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 ItemTemplate="{StaticResource TileTemplate}" ItemsPanel="{StaticResource TilePanel}" ItemContainerStyle="{StaticResource Tile}" AutomationProperties.Name="Media" />
+
+        <p:Plate x:Name="EmptyHint" Kind="Well" Grid.Row="2" Margin="9,0,9,9" CornerRadius="4" Cursor="Hand">
+            <Grid>
+                <Rectangle Margin="8" RadiusX="4" RadiusY="4" Stroke="{x:Static p:Palette.Bg4}" StrokeThickness="1.4" StrokeDashArray="5 4" />
+                <StackPanel VerticalAlignment="Center" Margin="18">
+                    <i:Icon Kind="Import" Size="34" Foreground="{x:Static p:Palette.TextFaint}" HorizontalAlignment="Center" />
+                    <TextBlock x:Name="EmptyTitle" Style="{StaticResource Subtitle}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,12,0,4" Text="Drop files here" />
+                    <TextBlock x:Name="EmptyText" Style="{StaticResource Small}" TextAlignment="Center" TextWrapping="Wrap" Text="Video, sound, pictures or folders" />
+                </StackPanel>
+            </Grid>
+        </p:Plate>
+
+        <p:Plate x:Name="WorkBar" Kind="Bar" CornerRadius="0,0,3,3" Grid.Row="3" Padding="12,7,12,9" Visibility="Collapsed">
+            <DockPanel>
+                <ProgressBar x:Name="WorkProgress" DockPanel.Dock="Bottom" Height="12" Maximum="1" Margin="0,5,0,0" />
+                <TextBlock x:Name="WorkText" Style="{StaticResource Small}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+        </p:Plate>
+    </Grid>
+</UserControl>

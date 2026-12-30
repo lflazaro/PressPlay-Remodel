@@ -1,178 +1,103 @@
-﻿using System;
 using System.IO;
 using System.Windows;
+using System.Windows.Media;
+using System.Windows.Threading;
+using PressPlay.Audio;
+using PressPlay.Common;
+using PressPlay.Editing;
+using PressPlay.Export;
+using PressPlay.Media;
+using PressPlay.Views;
+using PressPlay.Views.Dialogs;
 
-namespace PressPlay
+namespace PressPlay;
+
+public partial class App : Application
 {
-    /// <summary>
-    /// Interaction logic for App.xaml
-    /// </summary>
-    public partial class App : Application
+    private EditorSession? _session;
+    private MainWindow? _window;
+    private int _errors;
+
+    protected override void OnStartup(StartupEventArgs e)
     {
-        protected override void OnStartup(StartupEventArgs e)
+        base.OnStartup(e);
+        DispatcherUnhandledException += OnError;
+        AppDomain.CurrentDomain.UnhandledException += (_, args) => Rescue(args.ExceptionObject as Exception);
+        TaskScheduler.UnobservedTaskException += (_, args) =>
         {
-            base.OnStartup(e);
+            Log.Error("Background task", args.Exception);
+            args.SetObserved();
+        };
 
-            // Set up exception handling
-            this.DispatcherUnhandledException += App_DispatcherUnhandledException;
-            AppDomain.CurrentDomain.UnhandledException += CurrentDomain_UnhandledException;
+        var splash = new SplashWindow();
+        splash.Show();
+        // Lets the splash be drawn before the rest takes over the thread.
+        Dispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
 
-            // Ensure application directories exist
-            EnsureApplicationDirectories();
-
-            // Initialize FFMpeg (if needed)
-            InitializeFFMpeg();
-        }
-
-        private void App_DispatcherUnhandledException(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
+        var settings = AppSettings.Load();
+        FFmpeg.Locate(settings.FfmpegFolder);
+        _session = new EditorSession(settings);
+        _window = new MainWindow(settings, _session);
+        MainWindow = _window;
+        _window.Revealed += async (_, _) =>
         {
-            // Log the exception
-            LogException(e.Exception);
+            splash.Close();
+            await StartAsync(e.Args, settings);
+        };
+        _window.Show();
+    }
 
-            // Show error message to user
-            MessageBox.Show(
-                $"An unexpected error occurred: {e.Exception.Message}\n\nThe application will continue running, but some operations may not work correctly.",
-                "Error",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+    private async Task StartAsync(string[] args, AppSettings settings)
+    {
+        var window = _window!;
+        if (!FFmpeg.IsAvailable)
+            window.AskForFFmpeg();
+        var file = args.FirstOrDefault(a => !a.StartsWith('-'));
+        bool isRecovered = file is null && window.OfferRecovery();
+        if (file is not null && File.Exists(file))
+            window.OpenFile(Path.GetFullPath(file));
+        else if (!isRecovered)
+            window.Welcome();
 
-            // Mark as handled so application doesn't crash
-            e.Handled = true;
-        }
-
-        private void CurrentDomain_UnhandledException(object sender, UnhandledExceptionEventArgs e)
+        // Nobody is waiting for these.
+        await Task.Delay(4000);
+        try
         {
-            // Log the exception
-            if (e.ExceptionObject is Exception ex)
-            {
-                LogException(ex);
-
-                // Show error message to user
-                MessageBox.Show(
-                    $"A critical error occurred: {ex.Message}\n\nThe application will now close.",
-                    "Critical Error",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
-            }
+            await Task.Run(() => PcmStore.TrimCache(AppPaths.Cache, (long)(settings.CacheLimitGigabytes * 1e9)));
+            await EncoderCatalog.WarmUpAsync();
         }
-
-        private void LogException(Exception ex)
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            try
-            {
-                string appDataPath = GetAppDataPath();
-                string logDir = Path.Combine(appDataPath, "Logs");
-
-                // Ensure log directory exists
-                Directory.CreateDirectory(logDir);
-
-                // Create log file name with date
-                string logFile = Path.Combine(logDir, $"PressPlay_Error_{DateTime.Now:yyyy-MM-dd}.log");
-
-                // Append to log file
-                using (var writer = new StreamWriter(logFile, true))
-                {
-                    writer.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] Exception: {ex.GetType().Name}");
-                    writer.WriteLine($"Message: {ex.Message}");
-                    writer.WriteLine($"Stack Trace: {ex.StackTrace}");
-
-                    if (ex.InnerException != null)
-                    {
-                        writer.WriteLine($"Inner Exception: {ex.InnerException.GetType().Name}");
-                        writer.WriteLine($"Inner Message: {ex.InnerException.Message}");
-                        writer.WriteLine($"Inner Stack Trace: {ex.InnerException.StackTrace}");
-                    }
-
-                    writer.WriteLine(new string('-', 80));
-                }
-            }
-            catch
-            {
-                // Failed to log the exception, nothing we can do
-            }
+            Log.Warn($"Start-up chores: {ex.Message}");
         }
+    }
 
-        private string GetAppDataPath()
+    private void OnError(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        Log.Error("Unhandled error", e.Exception);
+        e.Handled = true;
+        // One mistake can be survived; many in a row mean that something is really broken.
+        if (++_errors > 12)
         {
-            string appDataPath = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-            return Path.Combine(appDataPath, "PressPlay");
+            Rescue(null);
+            Shutdown(1);
+            return;
         }
+        _session?.Notify($"Something went wrong: {e.Exception.Message}", NoticeKind.Error, "Technical log", () => Views.MainWindow.Reveal(Log.CurrentFile));
+    }
 
-        private void EnsureApplicationDirectories()
-        {
-            try
-            {
-                // Ensure main app data directory exists
-                string appDataPath = GetAppDataPath();
-                Directory.CreateDirectory(appDataPath);
+    private void Rescue(Exception? error)
+    {
+        if (error is not null)
+            Log.Error("The program is closing because of an error", error);
+        try { _session?.EmergencySave(); }
+        catch (Exception ex) { Log.Error("Emergency save", ex); }
+    }
 
-                // Ensure cache directory exists
-                string cachePath = Path.Combine(appDataPath, "Cache");
-                Directory.CreateDirectory(cachePath);
-
-                // Ensure temp directory exists
-                string tempPath = Path.Combine(Path.GetTempPath(), "PressPlay");
-                Directory.CreateDirectory(tempPath);
-            }
-            catch (Exception ex)
-            {
-                // Log the error but continue
-                System.Diagnostics.Debug.WriteLine($"Error creating application directories: {ex.Message}");
-            }
-        }
-
-        private void InitializeFFMpeg()
-        {
-            try
-            {
-                string appDataPath = GetAppDataPath();
-                string ffmpegPath = Path.Combine(appDataPath, "FFmpeg");
-
-                // If FFmpeg binaries don't exist in app data, check application directory
-                if (!Directory.Exists(ffmpegPath))
-                {
-                    string executablePath = Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location);
-                    string alternativePath = Path.Combine(executablePath, "ffmpeg");
-
-                    if (Directory.Exists(alternativePath))
-                    {
-                        ffmpegPath = alternativePath;
-                    }
-                    else
-                    {
-                        // Create directory for FFmpeg binaries
-                        Directory.CreateDirectory(ffmpegPath);
-
-                        // In a real app, you'd download or extract FFmpeg binaries here
-                        // For now, just show a message
-                        MessageBox.Show(
-                            "FFmpeg binaries not found. Please ensure FFmpeg is properly installed.",
-                            "FFmpeg Configuration",
-                            MessageBoxButton.OK,
-                            MessageBoxImage.Warning);
-                    }
-                }
-
-                // Configure FFMpegCore to use the correct path
-                FFMpegCore.GlobalFFOptions.Configure(options =>
-                {
-                    options.BinaryFolder = ffmpegPath;
-                    options.TemporaryFilesFolder = Path.Combine(appDataPath, "Temp");
-                });
-
-                // Set environment variable for other components
-                Environment.SetEnvironmentVariable("FFMPEG_CORE_DIR", ffmpegPath);
-
-                System.Diagnostics.Debug.WriteLine($"FFmpeg initialized with path: {ffmpegPath}");
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(
-                    $"Error initializing FFMpeg: {ex.Message}\n\nMedia processing features may not work correctly.",
-                    "FFMpeg Initialization Error",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
-            }
-        }
+    protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+    {
+        // Windows is shutting down: there may be no time for questions.
+        Rescue(null);
+        base.OnSessionEnding(e);
     }
 }

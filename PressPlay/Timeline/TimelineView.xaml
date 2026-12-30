@@ -1,0 +1,61 @@
+<UserControl x:Class="PressPlay.Timeline.TimelineView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:p="clr-namespace:PressPlay.Themes"
+             xmlns:c="clr-namespace:PressPlay.Controls"
+             xmlns:i="clr-namespace:PressPlay.Icons">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="40" />
+            <RowDefinition Height="42" />
+            <RowDefinition />
+            <RowDefinition Height="15" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="196" />
+            <ColumnDefinition />
+            <ColumnDefinition Width="15" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Where we are and how much there is -->
+        <p:Plate Grid.RowSpan="2" Kind="Header" CornerRadius="3,0,0,0">
+            <p:Plate x:Name="PositionGlass" Kind="Screen" CornerRadius="4" Margin="7,7,7,7" Padding="0,0,0,1" Cursor="IBeam" ToolTip="Click to type a time">
+                <Grid>
+                    <StackPanel x:Name="PositionArea" VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <c:LcdClock x:Name="PositionText" Size="22" />
+                        <TextBlock x:Name="DurationText" Style="{StaticResource Small}" HorizontalAlignment="Center" Margin="0,6,0,0" />
+                    </StackPanel>
+                    <TextBox x:Name="PositionBox" Visibility="Collapsed" FontSize="18" Margin="6,0" VerticalAlignment="Center" AutomationProperties.Name="Go to time" />
+                </Grid>
+            </p:Plate>
+        </p:Plate>
+
+        <!-- Tools -->
+        <p:Plate Grid.Column="1" Grid.ColumnSpan="2" Kind="Header">
+            <DockPanel LastChildFill="False" Margin="8,0,5,0">
+                <Border Style="{StaticResource SegmentBar}" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton x:Name="SelectTool" Style="{StaticResource Segment}" p:Look.Icon="Select" GroupName="TimelineTool" IsChecked="True" Focusable="False" />
+                        <RadioButton x:Name="RazorTool" Style="{StaticResource Segment}" p:Look.Icon="Razor" GroupName="TimelineTool" Focusable="False" />
+                    </StackPanel>
+                </Border>
+                <StackPanel x:Name="EditButtons" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0" />
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="ZoomOutButton" Style="{StaticResource Tool}" Focusable="False" />
+                    <Slider x:Name="ZoomSlider" Width="116" Minimum="0" Maximum="1" VerticalAlignment="Center" Margin="3,0" Focusable="False" AutomationProperties.Name="Zoom" />
+                    <Button x:Name="ZoomInButton" Style="{StaticResource Tool}" Focusable="False" />
+                    <Button x:Name="ZoomFitButton" Style="{StaticResource Tool}" Focusable="False" />
+                </StackPanel>
+            </DockPanel>
+        </p:Plate>
+
+        <ContentControl x:Name="RulerHost" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Focusable="False" />
+        <Border x:Name="HeadersHost" Grid.Row="2" Grid.RowSpan="2" Background="{x:Static p:Palette.Bg0}" />
+        <ContentControl x:Name="SurfaceHost" Grid.Row="2" Grid.Column="1" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Focusable="False" />
+        <ScrollBar x:Name="VerticalBar" Grid.Row="2" Grid.Column="2" Orientation="Vertical" />
+        <ScrollBar x:Name="HorizontalBar" Grid.Row="3" Grid.Column="1" Orientation="Horizontal" />
+
+        <c:LevelMeter x:Name="Meter" Grid.Column="3" Grid.RowSpan="4" />
+    </Grid>
+</UserControl>
